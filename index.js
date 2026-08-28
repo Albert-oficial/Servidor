@@ -16,6 +16,11 @@ catch (err) { RUTA_FFMPEG = fs.existsSync(path.join(CARPETA_BIN, 'ffmpeg')) ? pa
 
 const ARGS_ANTIBLOQUEO = ['--extractor-args', 'youtube:player_client=android,web,ios'];
 
+const RUTA_COOKIES = '/etc/secrets/cookies.txt';
+function argsCookies() {
+  return fs.existsSync(RUTA_COOKIES) ? ['--cookies', RUTA_COOKIES] : [];
+}
+
 function extraerEnlace(texto) {
   const m = (texto || '').match(ENLACE_YOUTUBE);
   return m ? m[0] : null;
@@ -34,6 +39,7 @@ async function descargarAudioTemp(url) {
       '--no-playlist', '--retries', '5', '--socket-timeout', '30',
       '--no-check-certificates',
       ...ARGS_ANTIBLOQUEO,
+      ...argsCookies(),
       ...(RUTA_FFMPEG ? ['--ffmpeg-location', RUTA_FFMPEG] : []),
       '-o', archivo,
       enlaceLimpio
