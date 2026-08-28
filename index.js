@@ -44,7 +44,7 @@ async function descargarAudioTemp(url) {
 
   return new Promise((resolve, reject) => {
     const args = [
-      '-f', 'bestaudio[ext=m4a]/bestaudio',
+      '-f', 'bestaudio/best',
       '-x', '--audio-format', 'm4a',
       '--no-playlist', '--retries', '5', '--socket-timeout', '30',
       '--no-check-certificates',
