@@ -16,9 +16,19 @@ catch (err) { RUTA_FFMPEG = fs.existsSync(path.join(CARPETA_BIN, 'ffmpeg')) ? pa
 
 const ARGS_ANTIBLOQUEO = ['--extractor-args', 'youtube:player_client=android,web,ios'];
 
-const RUTA_COOKIES = '/etc/secrets/cookies.txt';
+const RUTA_COOKIES_SECRETO = '/etc/secrets/cookies.txt';
+const RUTA_COOKIES_TEMP = path.join(__dirname, 'cookies_temp.txt');
 function argsCookies() {
-  return fs.existsSync(RUTA_COOKIES) ? ['--cookies', RUTA_COOKIES] : [];
+  if (!fs.existsSync(RUTA_COOKIES_SECRETO)) return [];
+  try {
+    // Copiamos a un archivo SÍ editable: el original en /etc/secrets es de
+    // solo lectura, y yt-dlp intenta reescribirlo al terminar.
+    fs.copyFileSync(RUTA_COOKIES_SECRETO, RUTA_COOKIES_TEMP);
+    return ['--cookies', RUTA_COOKIES_TEMP];
+  } catch (err) {
+    console.log('⚠️ No se pudo preparar cookies:', err.message);
+    return [];
+  }
 }
 
 function extraerEnlace(texto) {
