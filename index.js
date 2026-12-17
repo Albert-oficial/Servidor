@@ -387,6 +387,32 @@ app.use((req, res, next) => {
   next();
 });
 
+// Búsqueda por nombre (o datos de un enlace): devuelve título, canal, duración y miniatura.
+app.get('/buscar', async (req, res) => {
+  if (CLAVE_API && req.query.clave !== CLAVE_API) return res.status(401).json({ error: 'No autorizado' });
+  const q = String(req.query.q || '').trim().slice(0, 200);
+  if (!q) return res.status(400).json({ error: 'Falta el nombre a buscar' });
+  const enlace = extraerEnlaceYoutube(q);
+  const objetivo = enlace ? `https://youtu.be/${enlace.match(ENLACE_YOUTUBE)[1]}` : `ytsearch1:${q}`;
+  try {
+    await respetarRitmoYoutube();
+    const salida = await conTurno(() => new Promise((resolve, reject) => {
+      execFile(RUTA_YTDLP, ['--dump-single-json', '--flat-playlist', '--no-warnings', '--no-playlist', '--', objetivo],
+        { timeout: 45000, maxBuffer: 10 * 1024 * 1024 }, (err, stdout, stderr) => err ? reject(new Error(stderr || err.message)) : resolve(stdout));
+    }));
+    const datos = JSON.parse(salida);
+    const v = datos.entries ? datos.entries[0] : datos;
+    if (!v || !v.id) return res.status(404).json({ error: 'No encontré resultados' });
+    res.json({
+      id: v.id, titulo: v.title || 'Sin título', canal: v.channel || v.uploader || 'Desconocido',
+      duracion: Math.round(v.duration || 0), url: `https://youtu.be/${v.id}`,
+      miniatura: `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`
+    });
+  } catch (err) {
+    res.status(500).json({ error: 'No se pudo buscar', detalle: err.message.slice(0, 200) });
+  }
+});
+
 app.get('/audio', async (req, res) => {
   if (CLAVE_API && req.query.clave !== CLAVE_API) return res.status(401).json({ error: 'No autorizado' });
   const url = req.query.url;
@@ -566,6 +592,7 @@ app.get('/', (req, res) => {
     </div>
 
     <div class="seccion">Endpoints disponibles</div>
+    <div class="ep"><code>/buscar?q=&lt;nombre&gt;&clave=...</code><p>Buscar en YouTube por nombre</p></div>
     <div class="ep"><code>/audio?url=&lt;youtube&gt;&clave=...</code><p>Audio de YouTube (m4a)</p></div>
     <div class="ep"><code>/video?url=&lt;youtube&gt;&clave=...</code><p>Video de YouTube, máx. 20 min</p></div>
     <div class="ep"><code>/facebook?url=&lt;facebook&gt;&tipo=video|audio&clave=...</code><p>Video o audio de Facebook</p></div>
